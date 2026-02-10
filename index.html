@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لعبة الرياضيات الشاملة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Tajawal', sans-serif;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
+      50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.8); }
+    }
+    
+    @keyframes celebrate {
+      0% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.2) rotate(-5deg); }
+      50% { transform: scale(1.3) rotate(5deg); }
+      75% { transform: scale(1.2) rotate(-5deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    
+    @keyframes confetti-fall {
+      0% { transform: translateY(-100%) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+    
+    @keyframes bounce-in {
+      0% { transform: scale(0); opacity: 0; }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    
+    .float-animation {
+      animation: float 3s ease-in-out infinite;
+    }
+    
+    .card-glow {
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+    
+    .celebrate {
+      animation: celebrate 0.6s ease-in-out;
+    }
+    
+    .shake {
+      animation: shake 0.5s ease-in-out;
+    }
+    
+    .bounce-in {
+      animation: bounce-in 0.5s ease-out forwards;
+    }
+    
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      animation: confetti-fall 3s linear forwards;
+    }
+    
+    .btn-press {
+      transition: transform 0.1s ease;
+    }
+    
+    .btn-press:active {
+      transform: scale(0.95);
+    }
+    
+    .progress-fill {
+      transition: width 0.5s ease-out;
+    }
+  </style>
+</head>
+<body class="h-full m-0 overflow-auto">
+  <div id="app" class="min-h-full w-full bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 p-4 md:p-8">
+    
+    <!-- Header -->
+    <header class="text-center mb-6">
+      <h1 id="game-title" class="text-3xl md:text-4xl font-extrabold text-white mb-2 float-animation">
+        🎯 لعبة الرياضيات الشاملة 🎯
+      </h1>
+      <p class="text-purple-200 text-lg">الدائرة • السرعة • الوقت • مسائل نظرية</p>
+    </header>
+
+    <!-- Category Filter -->
+    <div class="max-w-2xl mx-auto mb-6 flex flex-wrap justify-center gap-2">
+      <button class="category-btn px-4 py-2 bg-white/20 text-white rounded-full btn-press hover:bg-white/30 transition-all text-sm font-medium" data-category="all">
+        🎓 كل الأسئلة
+      </button>
+      <button class="category-btn px-4 py-2 bg-white/20 text-white rounded-full btn-press hover:bg-white/30 transition-all text-sm font-medium" data-category="circle">
+        🔵 الدائرة
+      </button>
+      <button class="category-btn px-4 py-2 bg-white/20 text-white rounded-full btn-press hover:bg-white/30 transition-all text-sm font-medium" data-category="speed">
+        🚗 السرعة
+      </button>
+      <button class="category-btn px-4 py-2 bg-white/20 text-white rounded-full btn-press hover:bg-white/30 transition-all text-sm font-medium" data-category="time">
+        ⏰ الوقت والتحويلات
+      </button>
+      <button class="category-btn px-4 py-2 bg-white/20 text-white rounded-full btn-press hover:bg-white/30 transition-all text-sm font-medium" data-category="theory">
+        📚 أسئلة نظرية
+      </button>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="max-w-2xl mx-auto mb-6 bg-white/10 backdrop-blur-sm rounded-2xl p-4">
+      <div class="flex flex-wrap justify-around gap-4 text-center">
+        <div class="stat-item">
+          <div class="text-3xl mb-1">📊</div>
+          <div class="text-2xl font-bold text-yellow-400" id="score">0</div>
+          <div class="text-purple-200 text-sm">النقاط</div>
+        </div>
+        <div class="stat-item">
+          <div class="text-3xl mb-1">🔥</div>
+          <div class="text-2xl font-bold text-orange-400" id="streak">0</div>
+          <div class="text-purple-200 text-sm">التتابع</div>
+        </div>
+        <div class="stat-item">
+          <div class="text-3xl mb-1">🏆</div>
+          <div class="text-2xl font-bold text-emerald-400" id="best-streak">0</div>
+          <div class="text-purple-200 text-sm">أفضل تتابع</div>
+        </div>
+        <div class="stat-item">
+          <div class="text-3xl mb-1">❓</div>
+          <div class="text-2xl font-bold text-blue-400" id="total-questions">0</div>
+          <div class="text-purple-200 text-sm">الأسئلة</div>
+        </div>
+      </div>
+      
+      <!-- Progress Bar -->
+      <div class="mt-4">
+        <div class="flex justify-between text-sm text-purple-200 mb-1">
+          <span>مستوى التقدم</span>
+          <span id="progress-percent">0%</span>
+        </div>
+        <div class="h-3 bg-purple-950 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Card -->
+    <div class="max-w-2xl mx-auto">
+      <div id="game-card" class="bg-white rounded-3xl shadow-2xl overflow-hidden card-glow">
+        
+        <!-- Question Section -->
+        <div class="bg-gradient-to-r from-indigo-500 to-purple-600 p-6 text-center">
+          <div id="shape-display" class="mb-4 flex justify-center items-center">
+            <!-- Visual will be inserted here -->
+          </div>
+          <div id="question-type" class="inline-block px-4 py-1 bg-white/20 rounded-full text-white text-sm mb-3">
+            نوع السؤال
+          </div>
+          <p id="question-text" class="text-white text-xl font-bold">
+            السؤال
+          </p>
+        </div>
+
+        <!-- Formula Hint -->
+        <div id="formula-hint" class="bg-indigo-50 p-4 text-center border-b border-indigo-100">
+          <span class="text-indigo-600 font-medium">💡 القانون: </span>
+          <span id="formula-text" class="text-indigo-800 font-bold">الصيغة</span>
+        </div>
+
+        <!-- Answer Options -->
+        <div id="options-container" class="p-6 grid grid-cols-2 gap-4">
+          <!-- Options will be inserted here -->
+        </div>
+
+        <!-- Feedback Message -->
+        <div id="feedback" class="hidden p-4 text-center">
+          <div id="feedback-icon" class="text-5xl mb-2"></div>
+          <p id="feedback-text" class="text-xl font-bold"></p>
+          <p id="encouragement" class="text-gray-600 mt-1"></p>
+        </div>
+
+        <!-- Next Button -->
+        <div id="next-container" class="hidden p-4 border-t border-gray-100">
+          <button id="next-btn" class="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xl font-bold rounded-2xl btn-press hover:from-emerald-600 hover:to-teal-700 transition-all">
+            السؤال التالي ➡️
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reset Button -->
+    <div class="text-center mt-6">
+      <button id="reset-btn" class="px-6 py-3 bg-white/10 text-white rounded-full btn-press hover:bg-white/20 transition-all">
+        🔄 إعادة البدء
+      </button>
+    </div>
+
+    <!-- Confetti Container -->
+    <div id="confetti-container" class="fixed inset-0 pointer-events-none overflow-hidden"></div>
+  </div>
+
+  <script>
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new AudioContext();
+      }
+    }
+
+    function playSound(type) {
+      initAudio();
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      
+      if (type === 'correct') {
+        oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+        oscillator.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+        oscillator.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2);
+        gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        oscillator.start(audioCtx.currentTime);
+        oscillator.stop(audioCtx.currentTime + 0.4);
+      } else if (type === 'wrong') {
+        oscillator.frequency.setValueAtTime(200, audioCtx.currentTime);
+        oscillator.frequency.setValueAtTime(150, audioCtx.currentTime + 0.15);
+        gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        oscillator.start(audioCtx.currentTime);
+        oscillator.stop(audioCtx.currentTime + 0.3);
+      } else if (type === 'click') {
+        oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+        oscillator.start(audioCtx.currentTime);
+        oscillator.stop(audioCtx.currentTime + 0.05);
+      } else if (type === 'celebrate') {
+        const notes = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.08);
+          gain.gain.setValueAtTime(0.2, audioCtx.currentTime + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.08 + 0.15);
+          osc.start(audioCtx.currentTime + i * 0.08);
+          osc.stop(audioCtx.currentTime + i * 0.08 + 0.15);
+        });
+      }
+    }
+
+    const defaultConfig = {
+      game_title: '🎯 لعبة الرياضيات الشاملة 🎯',
+      encouragement_text: 'أحسنت! استمر في التألق!',
+      primary_color: '#6366f1',
+      secondary_color: '#8b5cf6',
+      accent_color: '#f59e0b',
+      text_color: '#1f2937',
+      background_color: '#312e81'
+    };
+
+    let config = { ...defaultConfig };
+    let gameStats = {
+      total_questions: 0,
+      correct_answers: 0,
+      current_streak: 0,
+      best_streak: 0
+    };
+    let currentQuestion = null;
+    let answered = false;
+    let isLoading = false;
+    let selectedCategory = 'all';
+    let askedQuestions = [];
+
+    // Question Types - شامل جميع الأنواع
+    const allQuestionTypes = [
+      // ===== أسئلة الدائرة =====
+      { type: 'area-full', name: 'مساحة دائرة كاملة', formula: 'م = π × نق²', unit: 'سم²', category: 'circle', calcType: 'area' },
+      { type: 'area-half', name: 'مساحة نصف دائرة', formula: 'م = (π × نق²) ÷ 2', unit: 'سم²', category: 'circle', calcType: 'area' },
+      { type: 'area-quarter', name: 'مساحة ربع دائرة', formula: 'م = (π × نق²) ÷ 4', unit: 'سم²', category: 'circle', calcType: 'area' },
+      { type: 'perimeter-full', name: 'محيط دائرة كاملة', formula: 'ح = 2 × π × نق', unit: 'سم', category: 'circle', calcType: 'perimeter' },
+      { type: 'perimeter-half', name: 'محيط نصف دائرة', formula: 'ح = π × نق + 2 × نق', unit: 'سم', category: 'circle', calcType: 'perimeter' },
+      { type: 'perimeter-quarter', name: 'محيط ربع دائرة', formula: 'ح = (π × نق ÷ 2) + 2 × نق', unit: 'سم', category: 'circle', calcType: 'perimeter' },
+      { type: 'radius-from-area', name: 'نصف القطر من المساحة', formula: 'نق = √(المساحة ÷ π)', unit: 'سم', category: 'circle', calcType: 'inverse' },
+      { type: 'diameter-from-perimeter', name: 'القطر من المحيط', formula: 'القطر = المحيط ÷ π', unit: 'سم', category: 'circle', calcType: 'inverse' },
+      
+      // ===== أسئلة السرعة والحركة =====
+      { type: 'speed-calc', name: 'حساب السرعة', formula: 'السرعة = المسافة ÷ الزمن', unit: 'كم/س', category: 'speed', calcType: 'speed' },
+      { type: 'distance-calc', name: 'حساب المسافة', formula: 'المسافة = السرعة × الزمن', unit: 'كم', category: 'speed', calcType: 'distance' },
+      { type: 'time-calc', name: 'حساب الزمن', formula: 'الزمن = المسافة ÷ السرعة', unit: 'ساعة', category: 'speed', calcType: 'time' },
+      { type: 'average-speed', name: 'السرعة المتوسطة', formula: 'السرعة المتوسطة = المسافة الكلية ÷ الزمن الكلي', unit: 'كم/س', category: 'speed', calcType: 'avg-speed' },
+      
+      // ===== أسئلة الوقت والتحويلات =====
+      { type: 'time-12-to-24', name: 'تحويل من 12 ساعة إلى 24 ساعة', formula: 'PM + 12 = نظام 24، AM = كما هي', unit: '', category: 'time', calcType: 'time-convert' },
+      { type: 'time-24-to-12', name: 'تحويل من 24 ساعة إلى 12 ساعة', formula: 'ساعات > 12: اطرح 12 واضف PM', unit: '', category: 'time', calcType: 'time-convert' },
+      { type: 'time-add', name: 'إضافة وقت', formula: 'الوقت النهائي = الوقت الأولي + المدة', unit: 'ساعة', category: 'time', calcType: 'time-add' },
+      { type: 'time-duration', name: 'حساب المدة الزمنية', formula: 'المدة = الوقت النهائي - وقت البداية', unit: 'ساعة', category: 'time', calcType: 'time-duration' },
+      
+      // ===== أسئلة نظرية =====
+      { type: 'theory-circle', name: 'نظري: خصائص الدائرة', formula: '', unit: '', category: 'theory', calcType: 'theory' },
+      { type: 'theory-geometry', name: 'نظري: علاقات هندسية', formula: '', unit: '', category: 'theory', calcType: 'theory' },
+      { type: 'theory-speed', name: 'نظري: الحركة والسرعة', formula: '', unit: '', category: 'theory', calcType: 'theory' },
+      { type: 'theory-physics', name: 'نظري: قوانين فيزيائية', formula: '', unit: '', category: 'theory', calcType: 'theory' },
+      { type: 'theory-time', name: 'نظري: الوقت والتحويلات', formula: '', unit: '', category: 'theory', calcType: 'theory' },
+    ];
+
+    // Time Questions
+    const timeQuestions = [
+      { question: 'حول 2:30 PM إلى نظام 24 ساعة', options: ['14:30', '02:30', '13:30', '15:30'], correct: 0, icon: '⏰' },
+      { question: 'حول 23:45 إلى نظام 12 ساعة', options: ['11:45 PM', '12:45 AM', '1:45 AM', '10:45 PM'], correct: 0, icon: '🕐' },
+      { question: 'حول 10:15 AM إلى نظام 24 ساعة', options: ['10:15', '22:15', '12:15', '00:15'], correct: 0, icon: '⏱️' },
+      { question: 'حول 00:30 إلى نظام 12 ساعة', options: ['12:30 AM', '00:30 AM', '1:30 AM', '11:30 PM'], correct: 0, icon: '🕰️' },
+      { question: 'حول 12:00 PM إلى نظام 24 ساعة', options: ['12:00', '00:00', '24:00', '13:00'], correct: 0, icon: '⏲️' },
+      { question: 'كم ساعة بين 9:00 AM و 5:00 PM في نفس اليوم؟', options: ['8 ساعات', '9 ساعات', '7 ساعات', '10 ساعات'], correct: 0, icon: '📍' },
+      { question: 'إذا كنت تعمل من 8:00 AM إلى 6:00 PM، كم ساعة تعمل؟', options: ['10 ساعات', '8 ساعات', '12 ساعة', '14 ساعة'], correct: 0, icon: '💼' },
+      { question: 'حول 15:45 إلى نظام 12 ساعة', options: ['3:45 PM', '4:45 PM', '5:45 PM', '3:45 AM'], correct: 0, icon: '⌚' },
+      { question: 'حول 11:30 AM إلى نظام 24 ساعة', options: ['11:30', '23:30', '00:30', '13:30'], correct: 0, icon: '🕑' },
+      { question: 'حول 07:00 إلى نظام 12 ساعة', options: ['7:00 AM', '7:00 PM', '19:00 AM', '5:00 AM'], correct: 0, icon: '🌅' },
+      { question: 'ما هي المدة بين الساعة 3:20 والساعة 5:50؟', options: ['2 ساعة 30 دقيقة', '2 ساعة 20 دقيقة', '3 ساعات', '2 ساعة 40 دقيقة'], correct: 0, icon: '⏳' },
+      { question: 'حول 6:45 PM إلى نظام 24 ساعة', options: ['18:45', '06:45', '17:45', '19:45'], correct: 0, icon: '🌆' },
+    ];
+
+    // Theory Questions Data
+    const theoryQuestions = [
+      { question: 'ما هو الفرق بين القطر والمحيط في الدائرة؟', options: ['القطر هو خط يمر بمركز الدائرة، والمحيط هو الطول الكلي للدائرة', 'القطر والمحيط متساويان دائماً', 'القطر أكبر من المحيط', 'المحيط هو القطر مضروب في 2'], correct: 0, icon: '🔵' },
+      { question: 'إذا زاد نصف قطر الدائرة لضعفيه، كم مرة تزيد المساحة؟', options: ['4 مرات', 'مرتان', '3 مرات', '8 مرات'], correct: 0, icon: '📐' },
+      { question: 'ما هي وحدة قياس السرعة الدولية؟', options: ['متر/ثانية (م/ث)', 'كيلومتر/ساعة (كم/س)', 'ميل/ساعة', 'كل ما سبق صحيح'], correct: 3, icon: '🚗' },
+      { question: 'إذا قطع جسم مسافة 100 كم في ساعة واحدة، كم تبلغ سرعته؟', options: ['50 كم/س', '100 كم/س', '200 كم/س', '150 كم/س'], correct: 1, icon: '⚡' },
+      { question: 'العلاقة بين السرعة والمسافة والزمن هي:', options: ['السرعة = المسافة ÷ الزمن', 'السرعة = الزمن ÷ المسافة', 'السرعة = المسافة + الزمن', 'السرعة = المسافة - الزمن'], correct: 0, icon: '🎯' },
+      { question: 'كم عدد أنصاف أقطار الدائرة التي تساوي القطر؟', options: ['نصف قطر واحد', 'نصفا قطر', 'ثلاثة أنصاف أقطار', 'لا توجد علاقة'], correct: 1, icon: '📏' },
+      { question: 'إذا كان محيط الدائرة = 2πنق، فما هي قيمة π تقريباً؟', options: ['3.14', '2.71', '1.41', '1.73'], correct: 0, icon: '🔢' },
+      { question: 'السرعة المنتظمة تعني:', options: ['قطع مسافات متساوية في أزمنة متساوية', 'قطع مسافة واحدة فقط', 'عدم تغيير الاتجاه', 'زيادة السرعة باستمرار'], correct: 0, icon: '✨' },
+      { question: 'في نظام 24 ساعة، كم ساعة في اليوم الكامل؟', options: ['24 ساعة', '12 ساعة', '48 ساعة', '20 ساعة'], correct: 0, icon: '⏰' },
+      { question: 'ما الفرق بين 12 ساعة ظهراً و 00:00 (منتصف الليل)؟', options: ['12 ساعة', 'لا يوجد فرق', '6 ساعات', '18 ساعة'], correct: 0, icon: '🕐' },
+    ];
+
+    function getQuestionsByCategory() {
+      if (selectedCategory === 'all') {
+        return allQuestionTypes;
+      }
+      return allQuestionTypes.filter(q => q.category === selectedCategory);
+    }
+
+    function generateShapeSVG(type, radius, color) {
+      const size = 150;
+      const center = size / 2;
+      const r = 50;
+      
+      switch(type) {
+        case 'area-full':
+        case 'perimeter-full':
+        case 'diameter-from-perimeter':
+          return `
+            <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+              <circle cx="${center}" cy="${center}" r="${r}" fill="${color}" stroke="white" stroke-width="3"/>
+              <line x1="${center}" y1="${center}" x2="${center}" y2="${center - r}" stroke="white" stroke-width="2" stroke-dasharray="5,3"/>
+              <text x="${center + 5}" y="${center - r/2 + 5}" fill="white" font-size="14" font-weight="bold">${radius}</text>
+            </svg>
+          `;
+        case 'area-half':
+        case 'perimeter-half':
+          return `
+            <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+              <path d="M ${center - r} ${center} A ${r} ${r} 0 0 1 ${center + r} ${center} L ${center - r} ${center}" fill="${color}" stroke="white" stroke-width="3"/>
+              <line x1="${center}" y1="${center}" x2="${center}" y2="${center - r}" stroke="white" stroke-width="2" stroke-dasharray="5,3"/>
+              <text x="${center + 5}" y="${center - r/2 + 5}" fill="white" font-size="14" font-weight="bold">${radius}</text>
+            </svg>
+          `;
+        case 'area-quarter':
+        case 'perimeter-quarter':
+          return `
+            <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+              <path d="M ${center} ${center} L ${center} ${center - r} A ${r} ${r} 0 0 1 ${center + r} ${center} Z" fill="${color}" stroke="white" stroke-width="3"/>
+              <line x1="${center}" y1="${center}" x2="${center + r/2}" y2="${center - r/2}" stroke="white" stroke-width="2" stroke-dasharray="5,3"/>
+              <text x="${center + r/3}" y="${center - r/3}" fill="white" font-size="14" font-weight="bold">${radius}</text>
+            </svg>
+          `;
+        default:
+          return `<div class="text-6xl">${['🚗', '🏃', '✈️', '🚕'][Math.floor(Math.random() * 4)]}</div>`;
+      }
+    }
+
+    function generateQuestion() {
+      const availableTypes = getQuestionsByCategory();
+      
+      if (askedQuestions.length >= availableTypes.length * 50) {
+        askedQuestions = [];
+      }
+      
+      let qType;
+      let attempts = 0;
+      
+      do {
+        qType = availableTypes[Math.floor(Math.random() * availableTypes.length)];
+        attempts++;
+      } while (askedQuestions.includes(JSON.stringify(qType)) && attempts < 100);
+      
+      if (askedQuestions.includes(JSON.stringify(qType))) {
+        for (let type of availableTypes) {
+          if (!askedQuestions.includes(JSON.stringify(type))) {
+            qType = type;
+            break;
+          }
+        }
+      }
+      
+      askedQuestions.push(JSON.stringify(qType));
+      
+      if (qType.calcType === 'theory') {
+        const theoryQ = theoryQuestions[Math.floor(Math.random() * theoryQuestions.length)];
+        return {
+          type: qType.type,
+          typeName: qType.name,
+          formula: theoryQ.icon,
+          isTheory: true,
+          question: theoryQ.question,
+          options: theoryQ.options,
+          correctAnswer: theoryQ.options[theoryQ.correct],
+          unit: '',
+          category: qType.category
+        };
+      }
+      
+      if (qType.calcType === 'time-convert' || qType.calcType === 'time-add' || qType.calcType === 'time-duration') {
+        const timeQ = timeQuestions[Math.floor(Math.random() * timeQuestions.length)];
+        return {
+          type: qType.type,
+          typeName: qType.name,
+          formula: qType.formula,
+          isTheory: true,
+          question: timeQ.question,
+          options: timeQ.options,
+          correctAnswer: timeQ.options[timeQ.correct],
+          unit: '',
+          category: qType.category
+        };
+      }
+      
+      if (qType.calcType === 'area') {
+        return generateAreaQuestion(qType);
+      } else if (qType.calcType === 'perimeter') {
+        return generatePerimeterQuestion(qType);
+      } else if (qType.calcType === 'inverse') {
+        return generateInverseQuestion(qType);
+      } else if (qType.calcType === 'speed') {
+        return generateSpeedQuestion(qType);
+      } else if (qType.calcType === 'distance') {
+        return generateDistanceQuestion(qType);
+      } else if (qType.calcType === 'time') {
+        return generateTimeQuestion(qType);
+      } else if (qType.calcType === 'avg-speed') {
+        return generateAvgSpeedQuestion(qType);
+      }
+    }
+
+    function generateAreaQuestion(qType) {
+      const radius = Math.floor(Math.random() * 8) + 2;
+      let correctValue;
+      let multiplier = 1;
+      
+      if (qType.type === 'area-half') multiplier = 0.5;
+      if (qType.type === 'area-quarter') multiplier = 0.25;
+      
+      correctValue = Math.round(Math.PI * radius * radius * multiplier * 100) / 100;
+      
+      const options = [correctValue];
+      while (options.length < 4) {
+        const wrong = Math.round((correctValue * (0.5 + Math.random() * 1.5)) * 100) / 100;
+        if (wrong !== correctValue && !options.includes(wrong) && wrong > 0) {
+          options.push(wrong);
+        }
+      }
+      options.sort(() => Math.random() - 0.5);
+      
+      return {
+        type: qType.type,
+        typeName: qType.name,
+        formula: qType.formula,
+        radius: radius,
+        correctAnswer: correctValue,
+        options: options,
+        unit: qType.unit,
+        category: qType.category,
+        isTheory: false
+      };
+    }
+
+    function generatePerimeterQuestion(qType) {
+      const radius = Math.floor(Math.random() * 8) + 3;
+      let correctValue;
+      
+      if (qType.type === 'perimeter-full') {
+        correctValue = Math.round(2 * Math.PI * radius * 100) / 100;
+      } else if (qType.type === 'perimeter-half') {
+        correctValue = Math.round((Math.PI * radius + 2 * radius) * 100) / 100;
+      } else {
+        correctValue = Math.round(((Math.PI * radius / 2) + 2 * radius) * 100) / 100;
+      }
+      
+      const options = [correctValue];
+      while (options.length < 4) {
+        const wrong = Math.round((correctValue * (0.5 + Math.random() * 1.5)) * 100) / 100;
+        if (wrong !== correctValue && !options.includes(wrong) && wrong > 0) {
+          options.push(wrong);
+        }
+      }
+      options.sort(() => Math.random() - 0.5);
+      
+      return {
+        type: qType.type,
+        typeName: qType.name,
+        formula: qType.formula,
+        radius: radius,
+        correctAnswer: correctValue,
+        options: options,
+        unit: qType.unit,
+        category: qType.category,
+        isTheory: false
+      };
+    }
+
+    function generateInverseQuestion(qType) {
+      const radius = Math.floor(Math.random() * 8) + 2;
+      let correctValue, givenValue, givenLabel;
+      
+      if (qType.type === 'radius-from-area') {
+        const area = Math.round(Math.PI * radius * radius * 100) / 100;
+        correctValue = radius;
+        givenValue = area;
+        givenLabel = `المساحة = ${area} سم²`;
+      } else {
+        const perimeter = Math.round(2 * Math.PI * radius * 100) / 100;
+        correctValue = Math.round((perimeter / Math.PI) * 100) / 100;
+        givenValue = perimeter;
+        givenLabel = `المحيط = ${perimeter} سم`;
+      }
+      
+      const options = [correctValue];
+      while (options.length < 4) {
+        const wrong = Math.round((correctValue * (0.5 + Math.random() * 1.8)) * 100) / 100;
+        if (wrong !== correctValue && !options.includes(wrong) && wrong > 0) {
+          options.push(wrong);
+        }
+      }
+      options.sort(() => Math.random() - 0.5);
+      
+      return {
+        type: qType.type,
+        typeName: qType.name,
+        formula: qType.formula,
+        radius: radius,
+        givenLabel: givenLabel,
+        correctAnswer: correctValue,
+        options: options,
+        unit: qType.unit,
+        category: qType.category,
+        isTheory: false
+      };
+    }
+
+    function generateSpeedQuestion(qType) {
+      const distance = Math.floor(Math.random() * 400) + 50;
+      const time = Math.floor(Math.random() * 8) + 2;
+      const correctValue = Math.round((distance / time) * 100) / 100;
+      
+      const options = [correctValue];
+      while (options.length < 4) {
+        const wrong = Math.round((correctValue * (0.5 + Math.random() * 1.5)) * 100) / 100;
+        if (wrong !== correctValue && !options.includes(wrong) && wrong > 0) {
+          options.push(wrong);
+        }
+      }
+      options.sort(() => Math.random() - 0.5);
+      
+      return {
+        type: qType.type,
+        typeName: qType.name,
+        formula: qType.formula,
+        givenLabel: `المسافة = ${distance} كم، الزمن = ${time} ساعات`,
+        correctAnswer: correctValue,
+        options: options,
+        unit: qType.unit,
+        category: qType.category,
+        isTheory: false
+      };
+    }
+
+    function generateDistanceQuestion(qType) {
+      const speed = Math.floor(Math.random() * 80) + 40;
+      const time = Math.floor(Math.random() * 6) + 1;
+      const correctValue = speed * time;
+      
+      const options = [correctValue];
+      while (options.length < 4) {
+        const wrong = Math.round(correctValue * (0.5 + Math.random() * 1.5));
+        if (wrong !== correctValue && !options.includes(wrong) && wrong > 0) {
+          options.push(wrong);
+        }
+      }
+      options.sort(() => Math.random() - 0.5);
+      
+      return {
+        type: qType.type,
+        typeName: qType.name,
+        formula: qType.formula,
+        givenLabel: `السرعة = ${speed} كم/س، الزمن = ${time} ساعات`,
+        correctAnswer: correctValue,
+        options: options,
+        unit: qType.unit,
+        category: qType.category,
+        isTheory: false
+      };
+    }
+
+    function generateTimeQuestion(qType) {
+      const distance = Math.floor(Math.random() * 400) + 50;
+      const speed = Math.floor(Math.random() * 80) + 40;
+      const correctValue = Math.round((distance / speed) * 100) / 100;
+      
+      const options = [correctValue];
+      while (options.length < 4) {
+        const wrong = Math.round((correctValue * (0.5 + Math.random() * 1.5)) * 100) / 100;
+        if (wrong !== correctValue && !options.includes(wrong) && wrong > 0) {
+          options.push(wrong);
+        }
+      }
+      options.sort(() => Math.random() - 0.5);
+      
+      return {
+        type: qType.type,
+        typeName: qType.name,
+        formula: qType.formula,
+        givenLabel: `المسافة = ${distance} كم، السرعة = ${speed} كم/س`,
+        correctAnswer: correctValue,
+        options: options,
+        unit: qType.unit,
+        category: qType.category,
+        isTheory: false
+      };
+    }
+
+    function generateAvgSpeedQuestion(qType) {
+      const distance1 = Math.floor(Math.random() * 150) + 50;
+      const distance2 = Math.floor(Math.random() * 150) + 50;
+      const time1 = Math.floor(Math.random() * 3) + 1;
+      const time2 = Math.floor(Math.random() * 3) + 1;
+      const totalDistance = distance1 + distance2;
+      const totalTime = time1 + time2;
+      const correctValue = Math.round((totalDistance / totalTime) * 100) / 100;
+      
+      const options = [correctValue];
+      while (options.length < 4) {
+        const wrong = Math.round((correctValue * (0.5 + Math.random() * 1.5)) * 100) / 100;
+        if (wrong !== correctValue && !options.includes(wrong) && wrong > 0) {
+          options.push(wrong);
+        }
+      }
+      options.sort(() => Math.random() - 0.5);
+      
+      return {
+        type: qType.type,
+        typeName: qType.name,
+        formula: qType.formula,
+        givenLabel: `المرحلة الأولى: ${distance1} كم في ${time1}س، المرحلة الثانية: ${distance2} كم في ${time2}س`,
+        correctAnswer: correctValue,
+        options: options,
+        unit: qType.unit,
+        category: qType.category,
+        isTheory: false
+      };
+    }
+
+    function createConfetti() {
+      const container = document.getElementById('confetti-container');
+      const colors = ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+      
+      for (let i = 0; i < 50; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = Math.random() * 100 + '%';
+        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.animationDelay = Math.random() * 0.5 + 's';
+        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+        container.appendChild(confetti);
+        
+        setTimeout(() => confetti.remove(), 3000);
+      }
+    }
+
+    function updateUI() {
+      document.getElementById('score').textContent = gameStats.correct_answers * 10;
+      document.getElementById('streak').textContent = gameStats.current_streak;
+      document.getElementById('best-streak').textContent = gameStats.best_streak;
+      document.getElementById('total-questions').textContent = gameStats.total_questions;
+      
+      const progressPercent = gameStats.total_questions > 0 
+        ? Math.round((gameStats.correct_answers / gameStats.total_questions) * 100) 
+        : 0;
+      document.getElementById('progress-percent').textContent = progressPercent + '%';
+      document.getElementById('progress-bar').style.width = progressPercent + '%';
+    }
+
+    function displayQuestion() {
+      answered = false;
+      currentQuestion = generateQuestion();
+      
+      if (currentQuestion.isTheory) {
+        document.getElementById('shape-display').innerHTML = `<div class="text-6xl">${currentQuestion.formula}</div>`;
+        document.getElementById('question-type').textContent = currentQuestion.typeName;
+        document.getElementById('question-text').textContent = currentQuestion.question;
+        document.getElementById('formula-hint').classList.add('hidden');
+      } else {
+        document.getElementById('formula-hint').classList.remove('hidden');
+        
+        if (currentQuestion.type.includes('area') || currentQuestion.type.includes('perimeter')) {
+          document.getElementById('shape-display').innerHTML = generateShapeSVG(
+            currentQuestion.type, 
+            currentQuestion.radius,
+            config.secondary_color || defaultConfig.secondary_color
+          );
+          document.getElementById('question-type').textContent = currentQuestion.typeName;
+          document.getElementById('question-text').textContent = `نق = ${currentQuestion.radius} سم`;
+        } else {
+          document.getElementById('shape-display').innerHTML = `<div class="text-6xl">🚗</div>`;
+          document.getElementById('question-type').textContent = currentQuestion.typeName;
+          document.getElementById('question-text').textContent = currentQuestion.givenLabel;
+        }
+        
+        document.getElementById('formula-text').textContent = currentQuestion.formula;
+      }
+      
+      const optionsContainer = document.getElementById('options-container');
+      optionsContainer.innerHTML = '';
+      
+      currentQuestion.options.forEach((option, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn p-4 bg-gradient-to-r from-indigo-100 to-purple-100 rounded-2xl text-lg font-bold text-indigo-800 btn-press hover:from-indigo-200 hover:to-purple-200 transition-all bounce-in';
+        btn.style.animationDelay = (index * 0.1) + 's';
+        btn.textContent = currentQuestion.unit ? option + ' ' + currentQuestion.unit : option;
+        btn.dataset.value = option;
+        btn.onclick = () => checkAnswer(option, btn);
+        optionsContainer.appendChild(btn);
+      });
+      
+      document.getElementById('feedback').classList.add('hidden');
+      document.getElementById('next-container').classList.add('hidden');
+    }
+
+    async function checkAnswer(selectedAnswer, btnElement) {
+      if (answered || isLoading) return;
+      answered = true;
+      isLoading = true;
+      
+      playSound('click');
+      
+      let isCorrect = false;
+      if (currentQuestion.isTheory) {
+        isCorrect = selectedAnswer === currentQuestion.correctAnswer;
+      } else {
+        isCorrect = Math.abs(parseFloat(selectedAnswer) - currentQuestion.correctAnswer) < 0.01;
+      }
+      
+      const allButtons = document.querySelectorAll('.option-btn');
+      
+      allButtons.forEach(btn => {
+        let btnValue = btn.dataset.value;
+        if (currentQuestion.isTheory) {
+          if (btnValue === currentQuestion.correctAnswer) {
+            btn.classList.remove('from-indigo-100', 'to-purple-100', 'text-indigo-800');
+            btn.classList.add('from-emerald-400', 'to-green-500', 'text-white');
+          }
+        } else {
+          btnValue = parseFloat(btnValue);
+          if (Math.abs(btnValue - currentQuestion.correctAnswer) < 0.01) {
+            btn.classList.remove('from-indigo-100', 'to-purple-100', 'text-indigo-800');
+            btn.classList.add('from-emerald-400', 'to-green-500', 'text-white');
+          }
+        }
+        
+        if (btn === btnElement && !isCorrect) {
+          btn.classList.remove('from-indigo-100', 'to-purple-100', 'text-indigo-800');
+          btn.classList.add('from-red-400', 'to-rose-500', 'text-white');
+          btn.classList.add('shake');
+        }
+        btn.disabled = true;
+      });
+      
+      gameStats.total_questions++;
+      
+      const feedback = document.getElementById('feedback');
+      const feedbackIcon = document.getElementById('feedback-icon');
+      const feedbackText = document.getElementById('feedback-text');
+      const encouragement = document.getElementById('encouragement');
+      
+      if (isCorrect) {
+        gameStats.correct_answers++;
+        gameStats.current_streak++;
+        if (gameStats.current_streak > gameStats.best_streak) {
+          gameStats.best_streak = gameStats.current_streak;
+        }
+        
+        playSound('correct');
+        
+        feedbackIcon.textContent = '🎉';
+        feedbackIcon.classList.add('celebrate');
+        feedbackText.textContent = 'إجابة صحيحة!';
+        feedbackText.className = 'text-xl font-bold text-emerald-600';
+        encouragement.textContent = config.encouragement_text || defaultConfig.encouragement_text;
+        
+        if (gameStats.current_streak >= 3) {
+          createConfetti();
+          playSound('celebrate');
+        }
+      } else {
+        gameStats.current_streak = 0;
+        
+        playSound('wrong');
+        
+        feedbackIcon.textContent = '😕';
+        feedbackText.textContent = 'إجابة خاطئة';
+        feedbackText.className = 'text-xl font-bold text-red-600';
+        
+        if (currentQuestion.isTheory) {
+          encouragement.textContent = `الإجابة الصحيحة: ${currentQuestion.correctAnswer}`;
+        } else {
+          encouragement.textContent = `الإجابة الصحيحة: ${currentQuestion.correctAnswer} ${currentQuestion.unit}`;
+        }
+      }
+      
+      feedback.classList.remove('hidden');
+      document.getElementById('next-container').classList.remove('hidden');
+      
+      updateUI();
+      
+      if (window.dataSdk) {
+        try {
+          await window.dataSdk.create({
+            total_questions: gameStats.total_questions,
+            correct_answers: gameStats.correct_answers,
+            current_streak: gameStats.current_streak,
+            best_streak: gameStats.best_streak,
+            last_played: new Date().toISOString()
+          });
+        } catch (e) {
+          console.error('Error saving progress:', e);
+        }
+      }
+      
+      isLoading = false;
+    }
+
+    async function resetGame() {
+      if (isLoading) return;
+      
+      playSound('click');
+      
+      gameStats = {
+        total_questions: 0,
+        correct_answers: 0,
+        current_streak: 0,
+        best_streak: 0
+      };
+      
+      askedQuestions = [];
+      
+      updateUI();
+      displayQuestion();
+    }
+
+    const dataHandler = {
+      onDataChanged(data) {
+        if (data && data.length > 0) {
+          const latest = data[data.length - 1];
+          if (latest.best_streak > gameStats.best_streak) {
+            gameStats.best_streak = latest.best_streak;
+          }
+          updateUindex.html I();
+        }
+      }
+    };
+
+    function applyConfig() {
+      const titleEl = document.getElementById('game-title');
+      if (titleEl) {
+        titleEl.textContent = config.game_title || defaultConfig.game_title;
+        titleEl.style.color = 'white';
+      }
+      
+      document.body.style.background = `linear-gradient(to bottom right, ${config.background_color || defaultConfig.background_color}, ${config.secondary_color || defaultConfig.secondary_color}, #be185d)`;
+    }
+
+    const element = {
+      defaultConfig: defaultConfig,
+      
+      onConfigChange: async (newConfig) => {
+        config = { ...defaultConfig, ...newConfig };
+        applyConfig();
+        if (currentQuestion && !currentQuestion.isTheory) {
+          const shapeDisplay = document.getElementById('shape-display');
+          if (currentQuestion.radius) {
+            shapeDisplay.innerHTML = generateShapeSVG(
+              currentQuestion.type, 
+              currentQuestion.radius,
+              config.secondary_color || defaultConfig.secondary_color
+            );
+          }
+        }
+      },
+      
+      mapToCapabilities: (cf
